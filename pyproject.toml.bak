@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gaia-assc-files"
+version = "0.2.0"
+description = "Find which Gaia DR4 ASSC files (PS1, JKC, DES) contain given sky positions, locally or on Zenodo."
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "Francesca De Angeli" }]
+dependencies = [
+    "numpy>=1.21",
+    "astropy>=5.0",
+    "astropy-healpix>=1.0",
+    "requests>=2.25",
+]
+
+[project.optional-dependencies]
+test = ["pytest", "pyvo"]
+
+[project.scripts]
+gaia-assc-files = "gaia_assc_files.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]   # tests run from a clone even before pip install
+markers = [
+    "integration: needs network access to the Gaia archive and Zenodo (run with: pytest -m integration)",
+]
+addopts = "-m 'not integration'"

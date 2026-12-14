@@ -11,6 +11,9 @@ Quick start::
     for file, idx in m.files.items():
         print(file, idx)          # idx: indices of the input positions in that file
     print(m.not_covered)          # positions not covered by any file
+
+Records that are not public yet: set ZENODO_TOKEN (personal access token) or
+ZENODO_SHARE_TOKEN (secret of a share link), or pass token= / share_token=.
 """
 
 from .core import (
@@ -24,11 +27,24 @@ from .core import (
     positions_to_healpix,
     source_id_to_healpix,
 )
-from .zenodo import download, download_files, find_urls, list_files, record_id
+from .io import read_file, select_sources
+from .zenodo import (
+    Credentials,
+    download,
+    download_files,
+    find_urls,
+    list_file_info,
+    list_files,
+    record_id,
+)
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
+    "Credentials",
+    "list_file_info",
+    "read_file",
+    "select_sources",
     "HEALPIX_LEVEL",
     "SYSTEMS",
     "Match",

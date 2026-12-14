@@ -8,7 +8,7 @@ import sys
 import numpy as np
 
 from .core import SYSTEMS, find_files
-from .zenodo import download, find_urls
+from .zenodo import SHARE_TOKEN_ENV, TOKEN_ENV, Credentials, download, find_urls
 
 
 def _read_positions(path: str, ra_col: str, dec_col: str):
@@ -35,14 +35,24 @@ def main(argv=None) -> int:
     p.add_argument("--dec-col", default="dec", help="Dec column name (default: dec)")
     p.add_argument("--no-pad", action="store_true",
                    help="do not check neighbouring HEALPix pixels")
+    p.add_argument("--token", default=None,
+                   help=f"Zenodo personal access token for records that are not public yet "
+                        f"(default: ${TOKEN_ENV}; prefer the variable, so the token is not "
+                        f"stored in your shell history)")
+    p.add_argument("--share-token", default=None,
+                   help=f"secret of a Zenodo share link (default: ${SHARE_TOKEN_ENV})")
     args = p.parse_args(argv)
 
     ra, dec = _read_positions(args.positions, args.ra_col, args.dec_col)
     pad = not args.no_pad
+    cred = Credentials(args.token, args.share_token)
     if args.dir:
         m = find_files(ra, dec, args.system, args.dir, pad)
     else:
-        m = find_urls(ra, dec, args.system, pad)
+        try:
+            m = find_urls(ra, dec, args.system, pad, credentials=cred)
+        except PermissionError as e:
+            sys.exit(f"error: {e}")
 
     for f, idx in m.files.items():
         print(f"{f}\t{len(idx)}")
@@ -50,7 +60,7 @@ def main(argv=None) -> int:
         print(f"# {len(m.not_covered)} position(s) not covered by any file", file=sys.stderr)
 
     if args.download and not args.dir:
-        for path in download(m.files, args.download):
+        for path in download(m.files, args.download, credentials=cred):
             print(f"# downloaded {path}", file=sys.stderr)
     return 0
 
