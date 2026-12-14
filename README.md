@@ -4,13 +4,14 @@ This package finds which files of the Gaia DR4 ASSC tables contain a given list 
 positions. It works on a local folder or directly on the Zenodo records, so you
 download only the files you need instead of the whole dataset.
 
-Three photometric systems are supported:
+Three photometric systems are supported. Labels are case-insensitive, and `DES` is
+accepted as an alias of `DES_Y6`:
 
 | System | Label | Zenodo DOI |
 |---|---|---|
 | Pan-STARRS1 | `PS1` | [10.5281/zenodo.24836442](https://doi.org/10.5281/zenodo.24836442) |
 | Johnson–Kron–Cousins | `JKC` | [10.5281/zenodo.24836498](https://doi.org/10.5281/zenodo.24836498) |
-| Dark Energy Survey | `DES` | [10.5281/zenodo.24836577](https://doi.org/10.5281/zenodo.24836577) |
+| Dark Energy Survey, Y6 | `DES_Y6` | [10.5281/zenodo.24836577](https://doi.org/10.5281/zenodo.24836577) |
 
 The files are named
 
@@ -54,7 +55,7 @@ m = find_files(ra, dec, "PS1", "/data/gaia_assc/ps1")
 m = find_urls(ra, dec, "JKC")
 
 # 3. Zenodo: download only the files that are needed
-m = download_files(ra, dec, "DES", outdir="assc_des")
+m = download_files(ra, dec, "DES_Y6", outdir="assc_des_y6")
 
 for file, idx in m.files.items():
     print(file, "contains positions", idx)
@@ -76,7 +77,7 @@ The photometric system label is case-insensitive. Any other value raises `ValueE
 # positions.csv has a header line with columns ra,dec (degrees)
 gaia-assc-files positions.csv --system PS1                    # print Zenodo URLs
 gaia-assc-files positions.csv --system PS1 --download assc/   # and download them
-gaia-assc-files positions.csv --system DES --dir /data/des    # local folder
+gaia-assc-files positions.csv --system DES_Y6 --dir /data/des_y6   # local folder
 gaia-assc-files positions.csv --system JKC --ra-col RA_ICRS --dec-col DE_ICRS
 ```
 
@@ -233,6 +234,6 @@ The test prints the number and total size of the files before downloading them. 
 skips a system rather than download more than `GAIA_ASSC_MAX_GB` (default 20). The
 module docstring lists all the settings.
 
-A source can be missing from the PS1 or DES files even though the package chose the
+A source can be missing from the PS1 or DES_Y6 files even though the package chose the
 right file: a source enters each catalogue only if it has a valid standardised magnitude
 in that system. The failure message tells the two cases apart.

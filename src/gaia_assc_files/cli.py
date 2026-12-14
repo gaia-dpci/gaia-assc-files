@@ -7,7 +7,7 @@ import sys
 
 import numpy as np
 
-from .core import SYSTEMS, find_files
+from .core import SYSTEMS, find_files, normalise_system
 from .zenodo import SHARE_TOKEN_ENV, TOKEN_ENV, Credentials, download, find_urls
 
 
@@ -26,7 +26,7 @@ def main(argv=None) -> int:
         description="List the Gaia DR4 ASSC files that contain the positions in a CSV file.",
     )
     p.add_argument("positions", help="CSV file with a header and RA/Dec columns in degrees")
-    p.add_argument("--system", required=True, type=str.upper, choices=sorted(SYSTEMS),
+    p.add_argument("--system", required=True, type=normalise_system, choices=sorted(SYSTEMS),
                    help="photometric system")
     p.add_argument("--dir", help="search this local folder instead of Zenodo")
     p.add_argument("--download", metavar="OUTDIR",

@@ -18,6 +18,7 @@ ZENODO_SHARE_TOKEN (secret of a share link), or pass token= / share_token=.
 
 from .core import (
     HEALPIX_LEVEL,
+    ALIASES,
     SYSTEMS,
     Match,
     build_index,
@@ -46,6 +47,7 @@ __all__ = [
     "read_file",
     "select_sources",
     "HEALPIX_LEVEL",
+    "ALIASES",
     "SYSTEMS",
     "Match",
     "build_index",

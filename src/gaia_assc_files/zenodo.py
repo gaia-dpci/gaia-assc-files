@@ -177,7 +177,7 @@ def find_urls(
     ra_deg, dec_deg : array-like
         ICRS coordinates in degrees.
     system : str
-        "PS1", "JKC" or "DES".
+        "PS1", "JKC" or "DES_Y6".
     pad : bool
         See :func:`gaia_assc_files.match_positions`.
     token, share_token, credentials

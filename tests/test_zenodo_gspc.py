@@ -20,7 +20,7 @@ The test:
      records which sources have a JKC magnitude in the GSPC (column
      ``has_jkc``, written by the bulk-download sampler), the JKC check is
      exact: every source with a JKC magnitude must be in the JKC files. For
-     PS1 and DES the GSPC has no magnitudes to compare with, so missing
+     PS1 and DES_Y6 the GSPC has no magnitudes to compare with, so missing
      sources are reported but do not fail the test. GAIA_ASSC_STRICT=1
      requires every sampled source in every system.
 
@@ -73,6 +73,7 @@ import numpy as np
 import pytest
 import requests
 
+from gaia_assc_files.core import normalise_system
 from gaia_assc_files import (
     SYSTEMS,
     Credentials,
@@ -108,7 +109,7 @@ SAMPLER = os.environ.get("GAIA_ASSC_SAMPLER", "archive").strip().lower()
 if SAMPLER not in ("archive", "cdn", "auto"):
     raise ValueError(f"GAIA_ASSC_SAMPLER={SAMPLER!r}: choose archive, cdn or auto")
 STRICT = os.environ.get("GAIA_ASSC_STRICT", "") not in ("", "0")
-SYSTEMS_TO_TEST = [s.strip().upper() for s in
+SYSTEMS_TO_TEST = [normalise_system(s) for s in
                    os.environ.get("GAIA_ASSC_SYSTEMS", ",".join(SYSTEMS)).split(",") if s.strip()]
 
 # Sampling: random HEALPix level-8 pixels, uniform on the sky. The sources of one

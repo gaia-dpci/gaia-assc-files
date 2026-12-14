@@ -29,14 +29,22 @@ SOURCE_ID_SHIFT = 35
 SYSTEMS: Dict[str, str] = {
     "PS1": "10.5281/zenodo.24836442",
     "JKC": "10.5281/zenodo.24836498",
-    "DES": "10.5281/zenodo.24836577",
+    "DES_Y6": "10.5281/zenodo.24836577",
+}
+
+#: Other spellings accepted for a system label (in arguments and file names).
+ALIASES: Dict[str, str] = {
+    "DES": "DES_Y6",
+    "DESY6": "DES_Y6",
+    "DES-Y6": "DES_Y6",
 }
 
 _HP = HEALPix(nside=2 ** HEALPIX_LEVEL, order="nested")
 
-# Captures the photometric system label and the two source_ids.
+# Captures the photometric system label (which may contain "_", as in DES_Y6)
+# and the two source_ids at the end of the name.
 _NAME_RE = re.compile(
-    r"ASSC_(?P<system>[A-Za-z0-9]+)_(?P<first>\d+)_(?P<last>\d+)\.fits(?:\.zip|\.gz)?$",
+    r"ASSC_(?P<system>[A-Za-z0-9][A-Za-z0-9_-]*?)_(?P<first>\d+)_(?P<last>\d+)\.fits(?:\.zip|\.gz)?$",
     re.IGNORECASE,
 )
 
@@ -59,9 +67,18 @@ class Match(NamedTuple):
     not_covered: np.ndarray
 
 
-def check_system(system: str) -> str:
-    """Return the normalised (upper-case) system label, or raise ValueError."""
+def normalise_system(system: str) -> str:
+    """Upper-case label with aliases resolved ("des" -> "DES_Y6"); not validated."""
     label = str(system).strip().upper()
+    return ALIASES.get(label, label)
+
+
+def check_system(system: str) -> str:
+    """Return the normalised system label ("PS1", "JKC", "DES_Y6"), or raise ValueError.
+
+    Case-insensitive; "DES" is accepted as an alias of "DES_Y6".
+    """
+    label = normalise_system(system)
     if label not in SYSTEMS:
         raise ValueError(
             f"unknown photometric system {system!r}; choose one of {sorted(SYSTEMS)}"
@@ -82,7 +99,7 @@ def parse_file_name(name: str) -> Optional[Tuple[str, int, int]]:
     m = _NAME_RE.search(base)
     if not m:
         return None
-    return m.group("system").upper(), int(m.group("first")), int(m.group("last"))
+    return normalise_system(m.group("system")), int(m.group("first")), int(m.group("last"))
 
 
 def source_id_to_healpix(source_id, level: int = HEALPIX_LEVEL):
@@ -101,7 +118,7 @@ def build_index(names: Iterable[str], system: Optional[str] = None):
     names : iterable of str
         File names, paths or URLs. Names not matching the pattern are skipped.
     system : str, optional
-        Keep only files of this photometric system ("PS1", "JKC" or "DES").
+        Keep only files of this photometric system ("PS1", "JKC" or "DES_Y6").
 
     Returns
     -------
@@ -176,7 +193,7 @@ def match_positions(
     names : iterable of str
         File names, paths or URLs following the naming pattern.
     system : str, optional
-        Photometric system ("PS1", "JKC" or "DES"); other files are ignored.
+        Photometric system ("PS1", "JKC" or "DES_Y6"); other files are ignored.
     pad : bool, default True
         Also check the 8 neighbouring level-12 pixels (about 0.86 arcmin).
         The pixel in a source_id is where the source was when first
@@ -223,7 +240,7 @@ def find_files(
     ra_deg, dec_deg : array-like
         ICRS coordinates in degrees.
     system : str
-        Photometric system: "PS1", "JKC" or "DES".
+        Photometric system: "PS1", "JKC" or "DES_Y6".
     directory : str
         Folder to search (recursively) for ``*.fits.zip`` files.
     pad : bool, default True

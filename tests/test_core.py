@@ -45,6 +45,21 @@ def test_parse_file_name():
     assert parse_file_name("README.md") is None
 
 
+def test_parse_des_y6_names():
+    # the system label may contain "_"; the old "DES" spelling maps to DES_Y6
+    a = "GAIA_DR4_ASSC_DES_Y6_1198654178936661376_1747776059948382848.fits.zip"
+    b = "GAIA_DR4_ASSC_DES_1198654178936661376_1747776059948382848.fits.zip"
+    assert parse_file_name(a) == ("DES_Y6", 1198654178936661376, 1747776059948382848)
+    assert parse_file_name(b) == parse_file_name(a)
+    assert parse_file_name(EXAMPLE)[0] == "PS1"
+
+
+def test_cli_accepts_alias():
+    from gaia_assc_files.core import normalise_system
+    assert normalise_system("des") == "DES_Y6"
+    assert normalise_system("ps1") == "PS1"
+
+
 def test_source_id_to_healpix():
     assert source_id_to_healpix(1198654178936661376) == 34885428
     assert source_id_to_healpix(1198654178936661376, level=8) == 1198654178936661376 >> 43
@@ -74,19 +89,20 @@ def test_against_brute_force():
 
 
 def test_padding_is_superset():
-    names = make_names("DES")
+    names = make_names("DES_Y6")
     ra, dec = random_sky(2000)
-    a = match_positions(ra, dec, names, "DES", pad=False)
-    b = match_positions(ra, dec, names, "DES", pad=True)
+    a = match_positions(ra, dec, names, "DES_Y6", pad=False)
+    b = match_positions(ra, dec, names, "DES_Y6", pad=True)
     for f, idx in a.files.items():
         assert set(idx) <= set(b.files[f])
 
 
 def test_system_filter():
-    names = make_names("PS1", 50) + make_names("DES", 50, seed=5)
+    names = make_names("PS1", 50) + make_names("DES_Y6", 50, seed=5)
     ra, dec = random_sky(200)
-    m = match_positions(ra, dec, names, "des")
-    assert all("_ASSC_DES_" in f for f in m.files)
+    m = match_positions(ra, dec, names, "des_y6")
+    assert m.files and all("_ASSC_DES_Y6_" in f for f in m.files)
+    assert set(match_positions(ra, dec, names, "DES").files) == set(m.files)  # alias
     with pytest.raises(ValueError):
         match_positions(ra, dec, names, "SDSS")
     with pytest.raises(ValueError):
@@ -113,7 +129,8 @@ def test_bad_input():
 def test_zenodo_helpers():
     assert record_id("ps1") == "24836442"
     assert record_id("JKC") == "24836498"
-    assert record_id("DES") == "24836577"
+    assert record_id("DES_Y6") == "24836577"
+    assert record_id("des") == "24836577"  # alias
     url = f"https://zenodo.org/api/records/24836442/files/{EXAMPLE}/content"
     assert _file_name(url) == EXAMPLE
     assert _file_name(f"https://zenodo.org/records/1/files/{EXAMPLE}?download=1") == EXAMPLE

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "gaia-assc-files"
 version = "0.2.0"
-description = "Find which Gaia DR4 ASSC files (PS1, JKC, DES) contain given sky positions, locally or on Zenodo."
+description = "Find which Gaia DR4 ASSC files (PS1, JKC, DES_Y6) contain given sky positions, locally or on Zenodo."
 readme = "README.md"
 requires-python = ">=3.9"
 authors = [{ name = "Francesca De Angeli" }]
