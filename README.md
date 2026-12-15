@@ -158,7 +158,7 @@ A match means **the file may contain your source**, not that it definitely does:
 | `list_file_info(system)` | `{file_name: {"url", "size"}}` for a Zenodo record |
 | `read_file(path, columns=None)` | Read one `.fits.zip` file as an astropy Table |
 | `select_sources(paths, source_ids)` | Rows for the given source_ids from several files |
-| `download(urls, outdir)` | Download given URLs; skips existing files |
+| `download(urls, outdir)` | Download given URLs; skips finished files, retries when the server is busy and resumes interrupted downloads |
 | `source_id_to_healpix(source_id, level=12)` | HEALPix index (nested) stored in a source_id |
 | `parse_file_name(name)` | `(system, first_source_id, last_source_id)` or `None` |
 | `positions_to_healpix(ra, dec, pad=True)` | Level-12 pixels (plus neighbours) for positions |

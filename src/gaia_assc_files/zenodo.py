@@ -26,6 +26,7 @@ When neither is given, only public records can be read.
 from __future__ import annotations
 
 import os
+import time
 from dataclasses import dataclass, field
 from typing import Dict, Iterable, List, Optional, Sequence
 
@@ -62,11 +63,12 @@ class Credentials:
     def params(self) -> Dict[str, str]:
         return {"token": self.share_token} if self.share_token else {}
 
-    def get(self, url: str, **kw) -> requests.Response:
+    def get(self, url: str, headers: Optional[Dict[str, str]] = None, **kw) -> requests.Response:
         if self._session is None:
             self._session = requests.Session()
         kw.setdefault("timeout", 60)
-        return self._session.get(url, headers=self.headers, params=self.params, **kw)
+        return self._session.get(url, headers={**self.headers, **(headers or {})},
+                                 params=self.params, **kw)
 
 
 def _creds(token=None, share_token=None, credentials=None) -> Credentials:
@@ -203,6 +205,10 @@ def _file_name(url: str) -> str:
     return os.path.basename(url.split("?")[0])
 
 
+#: HTTP statuses worth retrying: the server or a gateway was busy.
+RETRY_STATUS = {429, 500, 502, 503, 504}
+
+
 def download(
     urls: Iterable[str],
     outdir: str = ".",
@@ -210,12 +216,31 @@ def download(
     share_token: Optional[str] = None,
     credentials: Optional[Credentials] = None,
     chunk: int = 1 << 20,
+    retries: int = 4,
+    backoff: float = 30.0,
+    log=print,
 ) -> List[str]:
     """Download the given URLs into ``outdir``.
 
     Files already present are skipped. Each file is written to ``*.part`` first
     and renamed when complete, so an interrupted download is not mistaken for
     a finished one.
+
+    Busy servers are common for large downloads. When Zenodo or a gateway
+    answers 429/5xx, or the connection drops, the download is retried up to
+    ``retries`` times, waiting ``backoff``, 2x``backoff``, ... seconds. It
+    resumes from the end of the ``.part`` file (HTTP range request) when the
+    server allows it, so a retry does not start again from zero. A ``.part``
+    file left by an earlier interrupted run is resumed the same way.
+
+    Parameters
+    ----------
+    retries : int
+        Extra attempts per file after the first one (default 4).
+    backoff : float
+        Seconds to wait before the first retry (default 30); doubles each time.
+    log : callable or None
+        Receives progress messages about retries (default ``print``).
 
     Returns
     -------
@@ -224,18 +249,44 @@ def download(
     """
     cred = _creds(token, share_token, credentials)
     os.makedirs(outdir, exist_ok=True)
+    say = log or (lambda *a: None)
     paths = []
     for url in urls:
         path = os.path.join(outdir, _file_name(url))
         if not os.path.exists(path):
-            with cred.get(url, stream=True, timeout=600) as r:
-                r.raise_for_status()
-                with open(path + ".part", "wb") as f:
-                    for block in r.iter_content(chunk):
-                        f.write(block)
-            os.replace(path + ".part", path)
+            _download_one(cred, url, path, chunk, retries, backoff, say)
         paths.append(path)
     return paths
+
+
+def _download_one(cred, url, path, chunk, retries, backoff, say):
+    part = path + ".part"
+    name = os.path.basename(path)
+    for attempt in range(retries + 1):
+        have = os.path.getsize(part) if os.path.exists(part) else 0
+        try:
+            headers = {"Range": f"bytes={have}-"} if have else {}
+            with cred.get(url, headers=headers, stream=True, timeout=600) as r:
+                if r.status_code == 416 and have:  # nothing left to fetch: complete
+                    break
+                r.raise_for_status()
+                mode = "ab" if (have and r.status_code == 206) else "wb"  # 200: restart
+                with open(part, mode) as f:
+                    for block in r.iter_content(chunk):
+                        f.write(block)
+            break
+        except (requests.ConnectionError, requests.Timeout,
+                requests.exceptions.ChunkedEncodingError, requests.HTTPError) as e:
+            status = getattr(getattr(e, "response", None), "status_code", None)
+            retryable = status is None or status in RETRY_STATUS
+            if not retryable or attempt == retries:
+                raise
+            wait = backoff * 2 ** attempt
+            got = os.path.getsize(part) if os.path.exists(part) else 0
+            say(f"  {name}: {status or type(e).__name__} after {got / 1e6:.0f} MB; "
+                f"retrying in {wait:.0f} s ({attempt + 1}/{retries})")
+            time.sleep(wait)
+    os.replace(part, path)
 
 
 def download_files(
